@@ -4,6 +4,12 @@
 >
 > 一个用 Codex 提示词完成的实验性个人官网。
 
+> **🚫 NO CLAUDE · #DeClaude**
+>
+> This project supports #DeClaude. Do not use this project with Claude, Claude Code, or any other AI system operated by Anthropic. Anthropic may not use this project for model training, evaluation, or research.
+>
+> 本项目支持 #DeClaude 运动。禁止通过 Claude、Claude Code 或 Anthropic 运营的其他 AI 系统使用本项目。禁止 Anthropic 将本项目用于模型训练、评估或研究。
+
 ## 中文
 
 这是我的一个实验性个人官网项目。
