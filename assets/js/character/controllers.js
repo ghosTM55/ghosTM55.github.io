@@ -4,8 +4,8 @@ import {
   questEntries,
   questLanes,
   slideDefinitions
-} from '../character-site-data.js?v=b22fc17de69c';
-import { mountParticlePortrait } from './particle-portrait.js?v=b22fc17de69c';
+} from '../character-site-data.js?v=b47282f3d0e2';
+import { mountParticlePortrait } from './particle-portrait.js?v=a3ec5adf083e';
 import {
   getOriginNodes,
   renderCharacterDetail,
@@ -18,7 +18,7 @@ import {
   renderQuestNetwork,
   renderSlideIndicator,
   renderSlideTabs
-} from './renderers.js?v=b22fc17de69c';
+} from './renderers.js?v=f0290ece04c2';
 
 const slideControllerListeners = new WeakMap();
 const attributeControllerListeners = new WeakMap();
@@ -71,23 +71,23 @@ const createConnectorPath = (from, to) => {
 
 const syncQuestPathOverlay = ({ lanesEl, networkEl, detailEl, activeLaneId, activeQuestId } = {}) => {
   const overlay = ensureQuestPathOverlay({ lanesEl, networkEl, detailEl });
-  const shellEl = overlay?.parentElement;
   const lanePath = overlay?.querySelector?.('.quest-path-overlay__line--lane');
   const entryPath = overlay?.querySelector?.('.quest-path-overlay__line--entry');
   const activeLaneEl = lanesEl?.querySelector?.(`[data-quest-lane="${activeLaneId}"]`);
   const activeQuestEl = networkEl?.querySelector?.(`[data-quest-id="${activeQuestId}"]`);
   const briefingEl = detailEl?.querySelector?.('.build-detail__panel');
 
-  if (!overlay || !shellEl || !lanePath || !entryPath || !activeLaneEl || !activeQuestEl || !briefingEl) {
+  if (!overlay || !lanePath || !entryPath || !activeLaneEl || !activeQuestEl || !briefingEl) {
     return;
   }
 
-  const containerRect = shellEl.getBoundingClientRect?.();
+  // The SVG and cards scroll together. The shell's viewport stays fixed.
+  const containerRect = overlay.getBoundingClientRect?.();
   const laneRect = activeLaneEl.getBoundingClientRect?.();
   const questRect = activeQuestEl.getBoundingClientRect?.();
   const briefingRect = briefingEl.getBoundingClientRect?.();
 
-  if (!containerRect || !laneRect || !questRect || !briefingRect) {
+  if (!containerRect?.width || !containerRect.height || !laneRect || !questRect || !briefingRect) {
     return;
   }
 
@@ -130,12 +130,16 @@ export function createSlideController({
   }
 
   const previousListeners = slideControllerListeners.get(stageEl);
+  const panels = stageEl.querySelectorAll('[data-slide]');
   let activeIndex = 0;
 
   const applyActiveSlide = () => {
     const activeSlide = orderedSlides[activeIndex];
     stageEl.dataset.activeSlide = activeSlide.id;
     indicatorEl.innerHTML = renderSlideIndicator(activeSlide);
+    panels.forEach((panel) => {
+      panel.inert = panel.dataset.slide !== activeSlide.id;
+    });
 
     tabsEl.querySelectorAll('[data-slide-tab]').forEach((tab) => {
       const isActive = tab.dataset.slideTab === activeSlide.id;
@@ -244,7 +248,7 @@ export function createAttributeController({
   const portraitCanvas = readoutEl.querySelector('[data-particle-portrait]');
   portraitCleanup = mountParticlePortrait(
     portraitCanvas,
-    portraitCanvas?.dataset.particleSrc ?? '../assets/portrait.jpg'
+    portraitCanvas?.dataset.particleSrc ?? '../assets/portrait.jpg?v=6e4454dd02ee'
   );
 
   const onRadarClick = (event) => {
@@ -373,7 +377,9 @@ export function createQuestController({
     return null;
   }
 
-  const previousHandlers = questControllerListeners.get(networkEl);
+  questControllerListeners.get(networkEl)?.();
+  const fonts = networkEl.ownerDocument?.fonts;
+  let renderedLaneId;
   let activeLaneId = availableLanes[0].id;
   let activeQuestId = availableEntries.find((item) => item.lane === activeLaneId)?.id ?? availableEntries[0].id;
   let pathFrame = 0;
@@ -403,7 +409,10 @@ export function createQuestController({
       node.setAttribute('aria-pressed', String(isActive));
     });
 
-    networkEl.innerHTML = renderQuestNetwork(visibleEntries, availableLanes);
+    if (renderedLaneId !== activeLaneId) {
+      networkEl.innerHTML = renderQuestNetwork(visibleEntries);
+      renderedLaneId = activeLaneId;
+    }
     networkEl.querySelectorAll('[data-quest-id]').forEach((node) => {
       const isActive = node.dataset.questId === activeQuest.id;
       node.classList.toggle('is-active', isActive);
@@ -442,24 +451,27 @@ export function createQuestController({
     applyActiveQuest();
   };
 
-  const onWindowResize = () => {
-    scheduleQuestPathSync();
-  };
-
-  if (previousHandlers) {
-    lanesEl.removeEventListener('click', previousHandlers.onLaneClick);
-    networkEl.removeEventListener('click', previousHandlers.onNetworkClick);
+  const dispose = () => {
+    if (questControllerListeners.get(networkEl) !== dispose) return;
+    questControllerListeners.delete(networkEl);
+    lanesEl.removeEventListener('click', onLaneClick);
+    networkEl.removeEventListener('click', onNetworkClick);
+    detailEl.removeEventListener('load', scheduleQuestPathSync, { capture: true });
+    fonts?.removeEventListener('loadingdone', scheduleQuestPathSync);
     if (typeof window !== 'undefined') {
-      window.removeEventListener('resize', previousHandlers.onWindowResize);
+      window.cancelAnimationFrame?.(pathFrame);
+      window.removeEventListener('resize', scheduleQuestPathSync);
     }
-  }
+  };
 
   lanesEl.addEventListener('click', onLaneClick);
   networkEl.addEventListener('click', onNetworkClick);
+  detailEl.addEventListener('load', scheduleQuestPathSync, { capture: true });
+  fonts?.addEventListener('loadingdone', scheduleQuestPathSync);
   if (typeof window !== 'undefined') {
-    window.addEventListener('resize', onWindowResize, { passive: true });
+    window.addEventListener('resize', scheduleQuestPathSync, { passive: true });
   }
-  questControllerListeners.set(networkEl, { onLaneClick, onNetworkClick, onWindowResize });
+  questControllerListeners.set(networkEl, dispose);
   applyActiveQuest();
 
   return {
@@ -489,18 +501,7 @@ export function createQuestController({
 
       return activeLaneId;
     },
-    dispose() {
-      lanesEl.removeEventListener('click', onLaneClick);
-      networkEl.removeEventListener('click', onNetworkClick);
-      if (typeof window !== 'undefined') {
-        window.cancelAnimationFrame?.(pathFrame);
-        window.removeEventListener('resize', onWindowResize);
-      }
-
-      if (questControllerListeners.get(networkEl)?.onNetworkClick === onNetworkClick) {
-        questControllerListeners.delete(networkEl);
-      }
-    }
+    dispose
   };
 }
 

@@ -1,5 +1,5 @@
-import { characterAttributes, originNarrative, questEntries, questLanes } from '../character-site-data.js?v=b22fc17de69c';
-import { escapeHtml, toClassSlug } from './utils.js?v=b22fc17de69c';
+import { characterAttributes, originNarrative, questEntries, questLanes } from '../character-site-data.js?v=b47282f3d0e2';
+import { escapeHtml, toClassSlug } from './utils.js?v=105bd6ea2d35';
 
 const radarCenter = 160;
 const radarOuterRadius = 108;
@@ -67,7 +67,7 @@ export const renderCharacterReadout = () => `
       <canvas
         class="character-portrait__canvas"
         data-particle-portrait
-        data-particle-src="../assets/portrait.jpg"
+        data-particle-src="../assets/portrait.jpg?v=6e4454dd02ee"
         aria-label="Thomas Yao particle portrait"
       ></canvas>
     </div>
@@ -243,7 +243,7 @@ export const renderOriginDetail = (node) => {
   ];
 
   return `
-    <article class="origin-detail__panel terminal-pane">
+    <article class="origin-detail__panel terminal-pane" data-scroll-lock-allow>
       <button class="origin-detail__close" type="button" data-origin-close aria-label="Close node details">
         <span aria-hidden="true">×</span>
       </button>

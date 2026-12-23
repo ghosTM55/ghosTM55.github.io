@@ -3,7 +3,7 @@
 	font-style: normal;
 	font-weight: 400;
 	font-display: swap;
-	src: url("../webfonts/quantico-400.woff2") format("woff2");
+	src: url("../webfonts/quantico-400.woff2?v=b7c9ace8f2d4") format("woff2");
 }
 
 @font-face {
@@ -11,7 +11,7 @@
 	font-style: normal;
 	font-weight: 700;
 	font-display: swap;
-	src: url("../webfonts/quantico-700.woff2") format("woff2");
+	src: url("../webfonts/quantico-700.woff2?v=7831ad9643d2") format("woff2");
 }
 
 @font-face {
@@ -19,7 +19,7 @@
 	font-style: normal;
 	font-weight: 400;
 	font-display: block;
-	src: url("../webfonts/fa-brands-400.woff2") format("woff2");
+	src: url("../webfonts/fa-brands-400.woff2?v=8ea879175491") format("woff2");
 }
 
 :root {

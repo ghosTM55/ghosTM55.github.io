@@ -1,4 +1,4 @@
-import { questImage } from './character/assets.js?v=b22fc17de69c';
+import { questImage } from './character/assets.js?v=ab8b646c59a4';
 
 export const slideDefinitions = [
   { id: 'character-overview', label: 'Character', iconClass: 'fas fa-address-card' },
@@ -343,7 +343,7 @@ export const questEntries = [
     outcome: 'Taste the full range of being alive: the sweet, the bitter, the playful, and the strange.',
     traits: ['Curiosity', 'Range', 'Playful Agency'],
     notes: 'Not a doctrine of perfecting one thing forever. The point is to keep trying the whole map.',
-    ...questImage('quest-prime-directive.svg', 'Green cyan symbolic quest visual for Enjoy Life'),
+    ...questImage('quest-prime-directive.svg?v=c0126fbd3a8f', 'Green cyan symbolic quest visual for Enjoy Life'),
     briefing: {
       origin: 'This begins from a simple refusal to reduce life to one perfect track. The character build is meant to stay open to sweetness, bitterness, failure, luck, delight, and surprise.',
       actions: 'Keep trying different experiences: work, games, travel, sport, technology, art, conversations, and the side paths that make the map larger.',
@@ -361,7 +361,7 @@ export const questEntries = [
     outcome: 'Building a next-generation AI entertainment studio for new IP operations and higher-dimensional screen experiences.',
     traits: ['AI Entertainment', 'IP Operations', 'Film x Technology'],
     notes: 'A newly opened mainline quest: assemble a strong cross-industry team, bridge film and technology, and face the hard problems of a new entertainment era.',
-    ...questImage('nong-studio-watermark.png', 'NONG Studio logo', {
+    ...questImage('nong-studio-watermark.png?v=9175f7646a44', 'NONG Studio logo', {
       mediaLayout: 'wide',
       mediaAspect: '965 / 156'
     }),
@@ -382,7 +382,7 @@ export const questEntries = [
     outcome: 'Building AI digital humans, synthetic characters, and interactive identity systems.',
     traits: ['AI Digital Humans', 'Interactive Identity', 'Synthetic Characters'],
     notes: 'The strange-tech questline: make characters feel less like content and more like presences you can meet.',
-    ...questImage('realnpc-logo.png', 'Green cyan RealNPC logo', {
+    ...questImage('realnpc-logo.png?v=f5d23fab93ad', 'Green cyan RealNPC logo', {
       mediaLayout: 'wide',
       mediaAspect: '2253 / 701'
     }),
@@ -402,7 +402,7 @@ export const questEntries = [
     outcome: 'Built China\'s first GitHub-like service and sold it to Tencent at 25.',
     traits: ['Open Source Culture', 'Developer Tools', 'Education Bridge'],
     notes: 'The first startup quest: connect open-source communities, commercial projects, and schools so more students could touch real code and real collaboration.',
-    ...questImage('gitcafe-logo.png', 'GitCafe logo', {
+    ...questImage('gitcafe-logo.png?v=5b2e982c741c', 'GitCafe logo', {
       mediaLayout: 'contain'
     }),
     briefing: {
@@ -421,7 +421,7 @@ export const questEntries = [
     outcome: 'Led Asia\'s largest urban hacker community and multiplied its activity before handing it to the next stewards.',
     traits: ['Hacker Culture', 'Open Source Community', 'Weekly Gatherings'],
     notes: 'A legendary guild hall founded in 1997: open-source talks, weekly meetups, hands-on hardware, new technology, and a community that had already shaped China\'s open-source scene.',
-    ...questImage('shlug-logo.png', 'Shanghai Linux User Group logo', {
+    ...questImage('shlug-logo.png?v=fa4f5bd4a339', 'Shanghai Linux User Group logo', {
       mediaLayout: 'square-logo'
     }),
     briefing: {
@@ -440,7 +440,7 @@ export const questEntries = [
     outcome: 'Co-founded KaiYuanShe through GitCafe with Microsoft Open Technologies to promote open source across China.',
     traits: ['Open Source Advocacy', 'University Outreach', 'Industry Reports'],
     notes: 'A guild quest for making open source practical in China\'s commercial environment: campus outreach, industry-facing reports, and long-term community succession.',
-    ...questImage('kaiyuanshe-logo.png', 'KaiYuanShe logo', {
+    ...questImage('kaiyuanshe-logo.png?v=c2fba93628a1', 'KaiYuanShe logo', {
       mediaLayout: 'square-logo-large'
     }),
     briefing: {
@@ -459,7 +459,7 @@ export const questEntries = [
     outcome: 'Co-founded a government-supported AI lab with Shanghai Jiao Tong University\'s AI Institute to connect government, academia, and industry.',
     traits: ['Government-Backed AI', 'Academic Collaboration', 'AI for Science'],
     notes: 'An institutional platform quest for AI research, public-sector support, and commercial collaboration, later evolving toward AI for Science.',
-    ...questImage('baiyulan-logo.png', 'Shanghai BaiYuLan AI Open Lab logo', {
+    ...questImage('baiyulan-logo.png?v=e1e9144905c8', 'Shanghai BaiYuLan AI Open Lab logo', {
       mediaLayout: 'square-logo-large'
     }),
     briefing: {
@@ -478,7 +478,7 @@ export const questEntries = [
     outcome: 'Built the assignment-tracking system and supported teaching for Tsinghua University\'s Extreme Learning Programme.',
     traits: ['Extreme Learning', 'Course Infrastructure', 'Learning Methodology'],
     notes: 'A royal commission for one of Tsinghua\'s most radical experimental courses, designed to teach students how to rapidly master a new field in a compressed timeframe.',
-    ...questImage('xlp-logo.png', 'Tsinghua University logo for XLP', {
+    ...questImage('xlp-logo.png?v=1bd1f2f8d6d8', 'Tsinghua University logo for XLP', {
       mediaLayout: 'wide',
       mediaAspect: '2270 / 1072'
     }),
@@ -498,7 +498,7 @@ export const questEntries = [
     outcome: 'Founded China\'s first women-in-tech community for beginners crossing into technology.',
     traits: ['Women in Tech', 'Beginner Education', 'Community Events'],
     notes: 'A teaching and sharing community for women from different industries with no technical background, with well-received events across major cities including Beijing and Shanghai.',
-    ...questImage('techiecat-logo.png', 'TechieCat logo', {
+    ...questImage('techiecat-logo.png?v=4beb8d6a2561', 'TechieCat logo', {
       mediaLayout: 'square-logo-large'
     }),
     briefing: {
@@ -517,7 +517,7 @@ export const questEntries = [
     outcome: 'Assembled builders for Hong Kong Cyberport’s first hackathon.',
     traits: ['Builder Assembly', 'Event Execution', 'Hong Kong Bridge'],
     notes: 'A public commission: gather the party for Cyberport, set the arena, and let the builders reveal what is possible.',
-    ...questImage('cyberport-logo-green-cyan.png', 'Green cyan Cyberport logo for Cyberport Hackathon', {
+    ...questImage('cyberport-logo-green-cyan.png?v=018c396b48f3', 'Green cyan Cyberport logo for Cyberport Hackathon', {
       mediaLayout: 'contain'
     }),
     briefing: {
@@ -536,7 +536,7 @@ export const questEntries = [
     outcome: 'Ecosystem building experiment for the Web3 industry.',
     traits: ['Developer Ecosystems', 'Hackathon Systems', 'Founder Boundary'],
     notes: 'An arcane trial applying open-source community operations to Web3: build hackathon infrastructure, organize builder events, and test project incubation under volatile industry incentives.',
-    ...questImage('bewater-logo.png', 'Green cyan BeWater logo', {
+    ...questImage('bewater-logo.png?v=55fbb4bab27d', 'Green cyan BeWater logo', {
       mediaLayout: 'wide',
       mediaAspect: '1156 / 344'
     }),
@@ -556,7 +556,7 @@ export const questEntries = [
     outcome: 'Tested an avatar-based group video world before the category had settled language.',
     traits: ['Category Instinct', 'Avatar Expression', 'Social Experimentation'],
     notes: 'An unstable spell: faces, rooms, video, identity, and play, all before the market had clean words for it.',
-    ...questImage('quest-doutu.svg', 'Green cyan meme sticker icon for DouTu', {
+    ...questImage('quest-doutu.svg?v=0602b85c1007', 'Green cyan meme sticker icon for DouTu', {
       mediaLayout: 'contain'
     }),
     briefing: {
@@ -575,7 +575,7 @@ export const questEntries = [
     outcome: 'Trains precise problem targeting and behavioral consistency.',
     traits: ['Problem Targeting', 'Behavioral Consistency', 'Learning Methodology'],
     notes: 'Archery rewards patient refinement: every shot depends on 30+ details landing together, which quickly filters out anyone chasing fast visible results.',
-    ...questImage('archery.png', 'Green cyan archery mastery visual', {
+    ...questImage('archery.png?v=19f83a7d4345', 'Green cyan archery mastery visual', {
       mediaLayout: 'contain'
     }),
     briefing: {
@@ -594,7 +594,7 @@ export const questEntries = [
     outcome: 'My defining teenage pursuit, built on team play, tactics, and disciplined fundamentals.',
     traits: ['Team Collaboration', 'Tactical Literacy', 'Fundamentals Training'],
     notes: 'Basketball became my most important youth pursuit: early professional-standard training, a mentor who founded CSBA, and a path redirected by ankle and ligament injuries.',
-    ...questImage('basketball.png', 'Green cyan basketball tempo visual', {
+    ...questImage('basketball.png?v=7d0a8f023d7c', 'Green cyan basketball tempo visual', {
       mediaLayout: 'contain'
     }),
     briefing: {
@@ -613,7 +613,7 @@ export const questEntries = [
     outcome: 'Competitive drive, fast reactions, high-difficulty mastery, and deep love for single-player worlds.',
     traits: ['Competitive Instinct', 'Reaction Speed', 'World Immersion'],
     notes: 'Gaming spans both sides for me: the urge to win in competitive arenas and the slower pleasure of art, story, worldbuilding, and imagination in single-player games.',
-    ...questImage('gamepad.png', 'Green cyan hardcore gaming strategy visual', {
+    ...questImage('gamepad.png?v=1a8c57d4e894', 'Green cyan hardcore gaming strategy visual', {
       mediaLayout: 'contain'
     }),
     briefing: {
@@ -632,7 +632,7 @@ export const questEntries = [
     outcome: 'A practice of line control, restraint, form, and visible discipline.',
     traits: ['Line Control', 'Aesthetic Discipline', 'Restraint'],
     notes: 'Ink does not hide the hand. This quest trains control, space, rhythm, and respect for form.',
-    ...questImage('maobi.png', 'Green cyan calligraphy discipline visual', {
+    ...questImage('maobi.png?v=9df8428e2018', 'Green cyan calligraphy discipline visual', {
       mediaLayout: 'contain'
     }),
     briefing: {

@@ -33,6 +33,7 @@ export function mountParticlePortrait(canvas, src) {
   const stage = canvas.closest('[data-active-slide]');
   let frameId = 0;
   let resizeFrame = 0;
+  let stillFrames = 0;
   let disposed = false;
   let logicalWidth = 0;
   let logicalHeight = 0;
@@ -83,6 +84,7 @@ export function mountParticlePortrait(canvas, src) {
 
       const pixelData = offscreenContext.getImageData(0, 0, logicalWidth, logicalHeight).data;
       particles.length = 0;
+      stillFrames = 0;
 
       for (let y = 0; y < logicalHeight; y += PARTICLE_SETTINGS.gridSize) {
         for (let x = 0; x < logicalWidth; x += PARTICLE_SETTINGS.gridSize) {
@@ -132,7 +134,9 @@ export function mountParticlePortrait(canvas, src) {
     context.fillStyle = '#02070d';
     context.fillRect(0, 0, logicalWidth, logicalHeight);
 
-    let isMoving = mouse.active;
+    // A stationary pointer holds nearby particles away from their base positions.
+    const velocityThreshold = mouse.active ? 0.0001 : 0.01;
+    let isMoving = false;
 
     for (const particle of particles) {
       if (mouse.active) {
@@ -156,12 +160,12 @@ export function mountParticlePortrait(canvas, src) {
       particle.x += particle.vx;
       particle.y += particle.vy;
 
-      if (
-        Math.abs(particle.vx) > 0.01
-        || Math.abs(particle.vy) > 0.01
-        || Math.abs(particle.baseX - particle.x) > 0.05
-        || Math.abs(particle.baseY - particle.y) > 0.05
-      ) {
+      if (!isMoving && (
+        Math.abs(particle.vx) > velocityThreshold
+        || Math.abs(particle.vy) > velocityThreshold
+        || (!mouse.active && Math.abs(particle.baseX - particle.x) > 0.05)
+        || (!mouse.active && Math.abs(particle.baseY - particle.y) > 0.05)
+      )) {
         isMoving = true;
       }
 
@@ -171,15 +175,21 @@ export function mountParticlePortrait(canvas, src) {
       context.fill();
     }
 
-    if (isMoving) {
+    // Do not sleep at a brief turning point in the spring motion.
+    stillFrames = isMoving ? 0 : stillFrames + 1;
+    if (isMoving || (mouse.active && stillFrames < 8)) {
       requestDraw();
     }
   }
 
   const pointerMove = (event) => {
     const bounds = canvas.getBoundingClientRect();
-    mouse.x = event.clientX - bounds.left;
-    mouse.y = event.clientY - bounds.top;
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    if (mouse.active && x === mouse.x && y === mouse.y) return;
+    stillFrames = 0;
+    mouse.x = x;
+    mouse.y = y;
     mouse.active = true;
     requestDraw();
   };

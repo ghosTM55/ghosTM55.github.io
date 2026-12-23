@@ -5,7 +5,7 @@ import {
   questLanes,
   slideDefinitions,
   trophyRecords
-} from '../character-site-data.js?v=b22fc17de69c';
+} from '../character-site-data.js?v=b47282f3d0e2';
 import {
   bindInputLock,
   createAttributeController,
@@ -13,8 +13,8 @@ import {
   createSlideController,
   createStartingStatsController,
   createTrophyCollectionController
-} from './controllers.js?v=b22fc17de69c';
-import { renderTrophyCollection } from './renderers.js?v=b22fc17de69c';
+} from './controllers.js?v=70836fbf2f06';
+import { renderTrophyCollection } from './renderers.js?v=f0290ece04c2';
 
 export function mountEnSite({ documentRef = document } = {}) {
   if (!documentRef) {

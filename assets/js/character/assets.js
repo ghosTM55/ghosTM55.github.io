@@ -1,6 +1,4 @@
-export const CHARACTER_CACHE_VERSION = 'b22fc17de69c';
-
-export function withAssetVersion(path, version = CHARACTER_CACHE_VERSION) {
+export function withAssetVersion(path, version) {
   if (!path || !version || path.includes('?')) {
     return path;
   }
@@ -9,7 +7,7 @@ export function withAssetVersion(path, version = CHARACTER_CACHE_VERSION) {
 }
 
 export function questImage(fileName, mediaAlt, options = {}) {
-  const { version = CHARACTER_CACHE_VERSION, ...mediaOptions } = options;
+  const { version, ...mediaOptions } = options;
 
   return {
     mediaSrc: withAssetVersion(`../assets/images/quests/${fileName}`, version),

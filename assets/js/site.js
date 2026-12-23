@@ -13,10 +13,10 @@ const SPLIT_FLAP_CHAR_DELAY_MS = 38;
 const COMPACT_BIO_CHIP_DELAY_MS = 120;
 const CHARACTER_RESOURCE_HINTS = [
   { href: '/character/', rel: 'prefetch', as: 'document' },
-  { href: '/assets/css/fontawesome-all.min.css', rel: 'preload', as: 'style' },
-  { href: '/assets/css/main.css?v=b22fc17de69c', rel: 'preload', as: 'style' },
-  { href: '/assets/js/character-site-data.js?v=b22fc17de69c', rel: 'modulepreload' },
-  { href: '/assets/js/character-site.js?v=b22fc17de69c', rel: 'modulepreload' }
+  { href: '/assets/css/fontawesome-all.min.css?v=8f6f9ad86da9', rel: 'preload', as: 'style' },
+  { href: '/assets/css/main.css?v=5a549247490e', rel: 'preload', as: 'style' },
+  { href: '/assets/js/character-site-data.js?v=b47282f3d0e2', rel: 'modulepreload' },
+  { href: '/assets/js/character-site.js?v=d93e311a4de4', rel: 'modulepreload' }
 ];
 
 function shouldUseCompactBio({ viewportWidth } = {}) {
@@ -194,7 +194,7 @@ function preloadCharacterResources({
 
   const portraitImage = new Image();
   portraitImage.decoding = 'async';
-  portraitImage.src = '/assets/portrait.jpg';
+  portraitImage.src = '/assets/portrait.jpg?v=6e4454dd02ee';
   win.__characterPortraitPreload = portraitImage;
 
   portraitImage.decode?.().catch(() => {});
@@ -305,13 +305,27 @@ function initializeEnterTransition({
     ? ENTER_TRANSITION_REDUCED_DURATION_MS
     : ENTER_TRANSITION_DURATION_MS;
 
+  let pendingNavigation;
+  const resetTransition = () => {
+    if (pendingNavigation) win.clearTimeout(pendingNavigation.timer);
+    pendingNavigation = null;
+    delete enterLink.dataset.transitioning;
+    body.classList.remove('is-enter-transitioning');
+    transitionLayer.classList.remove('is-active');
+    transitionLayer.setAttribute('aria-hidden', 'true');
+  };
+
+  win.addEventListener('pagehide', resetTransition);
+  win.addEventListener('pageshow', (event) => {
+    if (event.persisted) resetTransition();
+  });
+
   enterLink.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     if (enterLink.dataset.transitioning === 'true') return;
 
     const targetHref = event.currentTarget.href;
-
-    event.preventDefault();
     enterLink.dataset.transitioning = 'true';
 
     try {
@@ -324,7 +338,11 @@ function initializeEnterTransition({
     transitionLayer.classList.add('is-active');
     transitionLayer.setAttribute('aria-hidden', 'false');
 
-    setTimeoutFn(() => {
+    const navigation = {};
+    pendingNavigation = navigation;
+    navigation.timer = setTimeoutFn(() => {
+      if (pendingNavigation !== navigation) return;
+      pendingNavigation = null;
       if (!win.location) win.location = {};
       win.location.href = targetHref;
     }, transitionDuration);
