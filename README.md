@@ -16,7 +16,7 @@
 
 这是我第一次使用 Codex 完成的站点实验。在这个过程中，我没有使用设计类 skill 或额外设计工具，主要只靠提示词不断调整和实现。我先拿自己的个人官网做了实验，目前觉得效果还不错。
 
-桌面端首页可以通过 `ssh -Y $THOMAS@earth` 入口进入主站体验。移动端下，我暂时隐藏了这个入口。
+在电脑或手机上，点击[首页](https://thomasyao.wtf/)的 `ssh -Y $THOMAS@earth` 即可进入[角色页](https://thomasyao.wtf/character/)。选中任务后，可以复制地址栏链接直接分享该任务。
 
 ## English
 
@@ -24,7 +24,7 @@ This is an experimental personal website project.
 
 It is my first website experiment built with Codex. I did not use design-focused skills or additional design tools; the site was shaped mainly through prompt-based iteration. I used my own personal website as the test case, and I think the result turned out reasonably well.
 
-On desktop, the homepage includes an `ssh -Y $THOMAS@earth` entry point into the main experience. On mobile, that entry point is currently hidden.
+On desktop or mobile, select `ssh -Y $THOMAS@earth` on the [homepage](https://thomasyao.wtf/) to open the [character console](https://thomasyao.wtf/character/). To share a quest, select it and copy the URL.
 
 ## Maintenance Notes
 
