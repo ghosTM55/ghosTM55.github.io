@@ -20,20 +20,15 @@ export function mountParticlePortrait(canvas, src) {
   portraitParticleCleanups.get(canvas)?.();
 
   const context = canvas.getContext('2d');
-  const offscreen = (canvas.ownerDocument ?? document).createElement('canvas');
-  const offscreenContext = offscreen.getContext('2d', { willReadFrequently: true });
-  if (!context || !offscreenContext) {
-    const still = canvas.ownerDocument.createElement('img');
-    still.src = src;
-    still.alt = 'Thomas Yao';
-    canvas.replaceWith(still);
-    return () => still.replaceWith(canvas);
+  if (!context) {
+    return () => {};
   }
 
   const image = new Image();
+  const offscreen = document.createElement('canvas');
+  const offscreenContext = offscreen.getContext('2d', { willReadFrequently: true });
   const particles = [];
   const mouse = { x: -9999, y: -9999, active: false };
-  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const panel = canvas.closest('[data-slide]');
   const stage = canvas.closest('[data-active-slide]');
   let frameId = 0;
@@ -41,7 +36,6 @@ export function mountParticlePortrait(canvas, src) {
   let disposed = false;
   let logicalWidth = 0;
   let logicalHeight = 0;
-  let quietFrames = 0;
 
   const isActive = () => (
     !document.hidden
@@ -64,14 +58,14 @@ export function mountParticlePortrait(canvas, src) {
   const scheduleBuild = () => {
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(() => {
-      if (disposed || !image.complete || !image.width || !image.height) {
+      if (disposed || !offscreenContext || !image.complete) {
         return;
       }
 
       const bounds = canvas.getBoundingClientRect();
       logicalWidth = Math.max(1, Math.round(bounds.width));
       logicalHeight = Math.max(1, Math.round(bounds.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = window.devicePixelRatio || 1;
       canvas.width = Math.max(1, Math.round(logicalWidth * dpr));
       canvas.height = Math.max(1, Math.round(logicalHeight * dpr));
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -138,7 +132,7 @@ export function mountParticlePortrait(canvas, src) {
     context.fillStyle = '#02070d';
     context.fillRect(0, 0, logicalWidth, logicalHeight);
 
-    let isMoving = false;
+    let isMoving = mouse.active;
 
     for (const particle of particles) {
       if (mouse.active) {
@@ -165,9 +159,8 @@ export function mountParticlePortrait(canvas, src) {
       if (
         Math.abs(particle.vx) > 0.01
         || Math.abs(particle.vy) > 0.01
-        // Under a stationary pointer the equilibrium is displaced from the base.
-        || (!mouse.active && Math.abs(particle.baseX - particle.x) > 0.05)
-        || (!mouse.active && Math.abs(particle.baseY - particle.y) > 0.05)
+        || Math.abs(particle.baseX - particle.x) > 0.05
+        || Math.abs(particle.baseY - particle.y) > 0.05
       ) {
         isMoving = true;
       }
@@ -178,38 +171,23 @@ export function mountParticlePortrait(canvas, src) {
       context.fill();
     }
 
-    quietFrames = isMoving ? 0 : quietFrames + 1;
-    if (isMoving || (mouse.active && quietFrames < 4)) {
+    if (isMoving) {
       requestDraw();
     }
   }
 
   const pointerMove = (event) => {
-    if (motion?.matches) return;
     const bounds = canvas.getBoundingClientRect();
     mouse.x = event.clientX - bounds.left;
     mouse.y = event.clientY - bounds.top;
     mouse.active = true;
-    quietFrames = 0;
     requestDraw();
   };
 
   const pointerLeave = () => {
-    if (!mouse.active) return;
     mouse.active = false;
     mouse.x = -9999;
     mouse.y = -9999;
-    requestDraw();
-  };
-
-  const syncMotion = () => {
-    if (!motion.matches) return;
-    pointerLeave();
-    for (const particle of particles) {
-      particle.x = particle.baseX;
-      particle.y = particle.baseY;
-      particle.vx = particle.vy = 0;
-    }
     requestDraw();
   };
 
@@ -228,16 +206,12 @@ export function mountParticlePortrait(canvas, src) {
   const stageObserver = stage && typeof MutationObserver !== 'undefined'
     ? new MutationObserver(syncActiveState)
     : null;
-  const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleBuild) : null;
 
   image.addEventListener('load', handleLoad);
   image.src = src;
   canvas.addEventListener('pointermove', pointerMove);
   canvas.addEventListener('pointerleave', pointerLeave);
-  canvas.addEventListener('pointercancel', pointerLeave);
-  motion?.addEventListener?.('change', syncMotion);
-  if (resizeObserver) resizeObserver.observe(canvas);
-  else window.addEventListener('resize', scheduleBuild);
+  window.addEventListener('resize', scheduleBuild);
   document.addEventListener('visibilitychange', syncActiveState);
   stageObserver?.observe(stage, { attributes: true, attributeFilter: ['data-active-slide'] });
 
@@ -248,10 +222,7 @@ export function mountParticlePortrait(canvas, src) {
     image.removeEventListener('load', handleLoad);
     canvas.removeEventListener('pointermove', pointerMove);
     canvas.removeEventListener('pointerleave', pointerLeave);
-    canvas.removeEventListener('pointercancel', pointerLeave);
-    motion?.removeEventListener?.('change', syncMotion);
     window.removeEventListener('resize', scheduleBuild);
-    resizeObserver?.disconnect();
     document.removeEventListener('visibilitychange', syncActiveState);
     stageObserver?.disconnect();
   };

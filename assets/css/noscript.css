@@ -1,0 +1,13 @@
+#wrapper {
+	opacity: 1 !important;
+}
+
+#cover-shader {
+	display: none !important;
+}
+
+#header h1,
+#cover-social li {
+	opacity: 1 !important;
+	transform: none !important;
+}

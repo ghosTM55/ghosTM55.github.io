@@ -1,3 +1,6 @@
-import { mountEnSite } from './character/bootstrap.js?v=f4fb25e94871';
+import { mountEnSite } from './character/bootstrap.js?v=b22fc17de69c';
 
-if (typeof document !== 'undefined') mountEnSite();
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  document.body.classList.remove('is-preload');
+  mountEnSite();
+}

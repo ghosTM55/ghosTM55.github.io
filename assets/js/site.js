@@ -1,233 +1,346 @@
-const INTRO_DURATION_MS = 900;
-const CHARACTER_VISIT_KEY = 'thomas:visited-console';
-const CHARACTER_RESOURCES = [
-  ['/character/', 'document'],
-  ['/assets/css/main.css?v=8ed266881308', 'style'],
-  ['/assets/js/character-site.js?v=36d976931d0e', 'script'],
-  ['/assets/portrait.webp?v=ef76605c729f', 'image']
+const COVER_REVEAL_DELAY_MS = 3000;
+const HEADING_REVEAL_DELAY_MS = 500;
+const HEADING_FADE_DURATION_MS = 420;
+const COMPACT_BIO_MIN_WIDTH = 737;
+const SHADER_IDLE_TIMEOUT_MS = 800;
+const SOCIAL_STAGGER_MS = 55;
+const SOCIAL_REVEAL_DURATION_MS = 180;
+const ENTER_TRANSITION_DURATION_MS = 3100;
+const ENTER_TRANSITION_REDUCED_DURATION_MS = 80;
+const SPLIT_FLAP_FLIPS = 10;
+const SPLIT_FLAP_INTERVAL_MS = 55;
+const SPLIT_FLAP_CHAR_DELAY_MS = 38;
+const COMPACT_BIO_CHIP_DELAY_MS = 120;
+const CHARACTER_RESOURCE_HINTS = [
+  { href: '/character/', rel: 'prefetch', as: 'document' },
+  { href: '/assets/css/fontawesome-all.min.css', rel: 'preload', as: 'style' },
+  { href: '/assets/css/main.css?v=b22fc17de69c', rel: 'preload', as: 'style' },
+  { href: '/assets/js/character-site-data.js?v=b22fc17de69c', rel: 'modulepreload' },
+  { href: '/assets/js/character-site.js?v=b22fc17de69c', rel: 'modulepreload' }
 ];
 
-function hasVisitedConsole() {
-  try {
-    return sessionStorage.getItem(CHARACTER_VISIT_KEY) === '1';
-  } catch {
-    return false;
+function shouldUseCompactBio({ viewportWidth } = {}) {
+  return typeof viewportWidth === 'number' && viewportWidth < COMPACT_BIO_MIN_WIDTH;
+}
+
+function getBioSegments(bioText = '') {
+  return bioText
+    .split('\u2022')
+    .map((segment) => segment.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+function getCompactBioDuration(bioText) {
+  return getBioSegments(bioText).reduce((total, segment, index) => (
+    Math.max(total, (index * COMPACT_BIO_CHIP_DELAY_MS) + getSplitFlapDuration(segment))
+  ), 0) + 120;
+}
+
+function shouldLoadShader() {
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (connection?.saveData) return false;
+
+  return true;
+}
+
+function primeSplitFlapText(bioEl, bioText) {
+  bioEl.innerHTML = Array.from(bioText).map((ch) => {
+    if (ch === ' ' || ch === '\u00a0') return '<span class="sf-char">&nbsp;</span>';
+    if (ch === '\u2022') return '<span class="sf-char sf-fade" style="opacity:0">&nbsp;</span>';
+    return '<span class="sf-char" style="opacity:0">&nbsp;</span>';
+  }).join('');
+}
+
+function getSplitFlapDuration(bioText) {
+  const revealableIndexes = Array.from(bioText).flatMap((ch, i) => (
+    ch === ' ' || ch === '\u00a0' ? [] : [i]
+  ));
+  const lastAnimatedIndex = revealableIndexes.at(-1) ?? 0;
+
+  return (lastAnimatedIndex * SPLIT_FLAP_CHAR_DELAY_MS) + (SPLIT_FLAP_FLIPS * SPLIT_FLAP_INTERVAL_MS) + 120;
+}
+
+function renderCompactBioMarkup(bioEl, bioText, { animated = false } = {}) {
+  const fragment = document.createDocumentFragment();
+
+  getBioSegments(bioText).forEach((segment) => {
+    const chip = document.createElement('span');
+    chip.className = 'bio-chip';
+    const text = document.createElement('span');
+    text.className = 'bio-chip__text';
+
+    if (animated) {
+      primeSplitFlapText(text, segment);
+    } else {
+      text.textContent = segment;
+      chip.classList.add('is-visible');
+    }
+
+    chip.appendChild(text);
+    fragment.appendChild(chip);
+  });
+
+  bioEl.replaceChildren(fragment);
+}
+
+function playCompactBio(bioEl, bioText) {
+  const chips = Array.from(bioEl.querySelectorAll('.bio-chip'));
+  const segments = getBioSegments(bioText);
+
+  chips.forEach((chip, index) => {
+    const textEl = chip.querySelector('.bio-chip__text');
+    const segment = segments[index];
+    if (!textEl || !segment) return;
+
+    window.setTimeout(() => {
+      chip.classList.add('is-visible');
+      playSplitFlap(textEl, segment);
+    }, index * COMPACT_BIO_CHIP_DELAY_MS);
+  });
+}
+
+function playSplitFlap(bioEl, bioText) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789•';
+
+  const start = () => {
+    Array.from(bioEl.querySelectorAll('.sf-char')).forEach((span, i) => {
+      const target = bioText[i];
+      if (target === ' ' || target === '\u00a0') return;
+
+      setTimeout(() => {
+        if (target === '\u2022') {
+          span.textContent = target;
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            span.style.opacity = '1';
+          }));
+          return;
+        }
+
+        let count = 0;
+        span.style.opacity = '1';
+        span.textContent = chars[Math.floor(Math.random() * chars.length)];
+
+        const interval = setInterval(() => {
+          count += 1;
+          if (count >= SPLIT_FLAP_FLIPS) {
+            clearInterval(interval);
+            span.textContent = target;
+          } else {
+            span.textContent = chars[Math.floor(Math.random() * chars.length)];
+          }
+        }, SPLIT_FLAP_INTERVAL_MS);
+      }, i * SPLIT_FLAP_CHAR_DELAY_MS);
+    });
+  };
+
+  requestAnimationFrame(start);
+}
+
+function queueShaderLoad({ body, shaderFrame }) {
+  if (!body || !shaderFrame) return;
+  if (shaderFrame.dataset.loaded === 'true' || shaderFrame.dataset.pending === 'true') return;
+
+  if (!shouldLoadShader()) {
+    body.classList.add('is-cover-static');
+    return;
   }
-}
 
-function preloadCharacterResources() {
-  if (navigator.connection?.saveData) return;
+  body.classList.remove('is-cover-static');
+  shaderFrame.dataset.pending = 'true';
 
-  for (const [href, as] of CHARACTER_RESOURCES) {
-    const link = document.createElement('link');
-    link.rel = 'prefetch';
-    link.as = as;
-    link.href = href;
-    document.head.appendChild(link);
-  }
-}
+  const load = () => {
+    if (shaderFrame.dataset.loaded === 'true') return;
 
-function initializeEnterTransition(link, dialog, motion) {
-  const skip = dialog?.querySelector('#skip-transition');
-  if (!link || !skip || !dialog.showModal) return;
+    const { src } = shaderFrame.dataset;
+    delete shaderFrame.dataset.pending;
 
-  let timer;
-  let visited = hasVisitedConsole();
-  let primed = false;
+    if (!src) return;
 
-  const prime = () => {
-    if (primed) return;
-    primed = true;
-    try {
-      preloadCharacterResources();
-    } catch {
-      // An optional resource hint must never block a normal link.
-    }
+    shaderFrame.addEventListener('load', () => {
+      body.classList.add('is-cover-shader-ready');
+    }, { once: true });
+    shaderFrame.src = src;
+    shaderFrame.dataset.loaded = 'true';
   };
-
-  const remember = () => {
-    visited = true;
-    try {
-      sessionStorage.setItem(CHARACTER_VISIT_KEY, '1');
-    } catch {
-      // Browsers may deny storage. The in-memory flag still survives a cached return.
-    }
-  };
-
-  const reset = () => {
-    window.clearTimeout(timer);
-    timer = undefined;
-    if (dialog.open) dialog.close();
-  };
-
-  const navigate = () => {
-    if (!dialog.open) return;
-    remember();
-    reset();
-    window.location.href = link.href;
-  };
-
-  link.addEventListener('pointerenter', prime, { once: true });
-  link.addEventListener('focus', prime, { once: true });
-  link.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (dialog.open) {
-      event.preventDefault();
-      navigate();
-      return;
-    }
-    if (motion.matches || visited || event.detail === 0) {
-      remember();
-      return;
-    }
-
-    prime();
-    dialog.style.setProperty('--intro-duration', INTRO_DURATION_MS + 'ms');
-    // Leave the native navigation intact if modal activation fails.
-    try {
-      dialog.showModal();
-    } catch {
-      return;
-    }
-    event.preventDefault();
-    timer = window.setTimeout(navigate, INTRO_DURATION_MS);
-  });
-
-  skip.addEventListener('click', navigate);
-  dialog.addEventListener('cancel', reset);
-  motion.addEventListener?.('change', () => {
-    if (motion.matches) navigate();
-  });
-  window.addEventListener('pagehide', reset);
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) reset();
-  });
-}
-
-function playSplitFlap(words, motion) {
-  if (!words.length || motion.matches || document.hidden || hasVisitedConsole()) return;
-
-  // Keep the readable text and its intrinsic dimensions in place throughout.
-  const letters = [];
-  const rows = [];
-  for (const word of words) {
-    const row = document.createElement('span');
-    row.className = 'flap-row';
-    row.setAttribute('aria-hidden', 'true');
-    for (const char of word.textContent) {
-      const slot = document.createElement('span');
-      slot.textContent = char;
-      slot.dataset.glyph = char;
-      row.appendChild(slot);
-      if (char !== ' ') letters.push(slot);
-    }
-    rows.push(row);
-    word.appendChild(row);
-    word.classList.add('is-flipping');
-  }
-
-  let frame;
-  let lastStep = -1;
-  const start = performance.now();
-  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-
-  const finish = () => {
-    cancelAnimationFrame(frame);
-    for (const row of rows) {
-      row.parentNode.classList.remove('is-flipping');
-      row.remove();
-    }
-    document.removeEventListener('visibilitychange', finish);
-    document.removeEventListener('focusin', finish);
-    motion.removeEventListener?.('change', finish);
-  };
-
-  const tick = (now) => {
-    const elapsed = now - start;
-    if (elapsed >= 760) return finish();
-
-    const step = Math.floor(elapsed / 45);
-    if (step !== lastStep) {
-      lastStep = step;
-      letters.forEach((slot, index) => {
-        const age = elapsed - (500 * index / letters.length);
-        const scrambling = age >= 0 && age < 260;
-        const glyph = scrambling
-          ? glyphs[Math.floor(Math.random() * glyphs.length)]
-          : slot.textContent;
-        if (slot.dataset.glyph !== glyph) slot.dataset.glyph = glyph;
-      });
-    }
-    frame = requestAnimationFrame(tick);
-  };
-
-  document.addEventListener('visibilitychange', finish);
-  document.addEventListener('focusin', finish);
-  motion.addEventListener?.('change', finish);
-  frame = requestAnimationFrame(tick);
-}
-
-function initializeShader(frame, motion) {
-  if (!frame?.dataset.src || navigator.connection?.saveData) return;
-  let ready = false;
-  let pending = 0;
-  let pointer = null;
-
-  const sendPointer = () => {
-    pending = 0;
-    if (!ready) return;
-    const bounds = frame.getBoundingClientRect();
-    // A sandbox without allow-same-origin has an opaque origin. Only send fractions.
-    frame.contentWindow?.postMessage({
-      type: 'wave-pointer',
-      x: pointer ? (pointer.x - bounds.left) / bounds.width : -1,
-      y: pointer ? 1 - (pointer.y - bounds.top) / bounds.height : -1
-    }, '*');
-  };
-
-  const queuePointer = (event) => {
-    if (!ready) return;
-    pointer = event.type === 'pointermove' ? { x: event.clientX, y: event.clientY } : null;
-    if (!pending) pending = requestAnimationFrame(sendPointer);
-  };
-
-  const sync = () => {
-    if (motion.matches) {
-      ready = false;
-      frame.classList.remove('is-ready');
-      frame.removeAttribute('src');
-    } else if (!frame.hasAttribute('src')) {
-      frame.src = frame.dataset.src;
-    }
-  };
-
-  window.addEventListener('message', (event) => {
-    if (event.source !== frame.contentWindow || event.origin !== 'null' || motion.matches) return;
-    if (event.data !== 'wave-ready' && event.data !== 'wave-unavailable') return;
-    ready = event.data === 'wave-ready';
-    frame.classList.toggle('is-ready', ready);
-  });
-  document.addEventListener('pointermove', queuePointer, { passive: true });
-  document.documentElement.addEventListener('pointerleave', queuePointer);
-  document.addEventListener('pointercancel', queuePointer);
-  document.addEventListener('pointerup', (event) => {
-    if (event.pointerType !== 'mouse') queuePointer(event);
-  });
-  window.addEventListener('blur', queuePointer);
-  motion.addEventListener?.('change', sync);
 
   if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(sync, { timeout: 800 });
+    window.requestIdleCallback(load, { timeout: SHADER_IDLE_TIMEOUT_MS });
   } else {
-    window.setTimeout(sync, 220);
+    window.setTimeout(load, 220);
   }
 }
 
-const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-initializeEnterTransition(
-  document.getElementById('enter-world'),
-  document.getElementById('page-transition'),
-  motionPreference
-);
-initializeShader(document.getElementById('cover-shader'), motionPreference);
-playSplitFlap(document.querySelectorAll('.bio li > span'), motionPreference);
+function preloadCharacterResources({
+  doc = document,
+  win = window
+} = {}) {
+  if (doc?.head) {
+    CHARACTER_RESOURCE_HINTS.forEach((hint) => {
+      const link = doc.createElement('link');
+      link.rel = hint.rel;
+      link.href = hint.href;
+
+      if (hint.as) {
+        link.as = hint.as;
+      }
+
+      doc.head.appendChild(link);
+    });
+  }
+
+  if (typeof Image === 'undefined') return;
+
+  const portraitImage = new Image();
+  portraitImage.decoding = 'async';
+  portraitImage.src = '/assets/portrait.jpg';
+  win.__characterPortraitPreload = portraitImage;
+
+  portraitImage.decode?.().catch(() => {});
+}
+
+function initializeSite({
+  body = document.body,
+  shaderFrame = document.getElementById('cover-shader'),
+  headerEl = document.getElementById('header'),
+  bioEl = headerEl?.querySelector('p'),
+  socialItems = Array.from(document.querySelectorAll('#cover-social li'))
+} = {}) {
+  if (!body || !headerEl || !bioEl) return;
+
+  const bioText = bioEl.textContent ?? '';
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const initialCompactBio = shouldUseCompactBio({ viewportWidth: window.innerWidth });
+
+  const syncBioLayout = () => {
+    const useCompactBio = shouldUseCompactBio({ viewportWidth: window.innerWidth });
+
+    if (useCompactBio) {
+      if (bioEl.dataset.bioLayout !== 'compact') {
+        renderCompactBioMarkup(bioEl, bioText, { animated: false });
+        bioEl.dataset.bioLayout = 'compact';
+      }
+      return;
+    }
+
+    if (bioEl.dataset.bioLayout === 'compact') {
+      bioEl.textContent = bioText;
+      delete bioEl.dataset.bioLayout;
+    }
+  };
+
+  queueShaderLoad({ body, shaderFrame });
+
+  if (!bioText) {
+    body.classList.add('is-cover-heading-visible', 'is-cover-social-visible', 'is-cover-revealed');
+    return;
+  }
+
+  let bioDuration = 0;
+
+  if (prefersReducedMotion) {
+    syncBioLayout();
+    body.classList.add('is-cover-heading-visible', 'is-cover-social-visible', 'is-cover-revealed');
+    return;
+  }
+
+  if (!initialCompactBio) {
+    primeSplitFlapText(bioEl, bioText);
+    bioDuration = getSplitFlapDuration(bioText);
+  } else {
+    renderCompactBioMarkup(bioEl, bioText, { animated: true });
+    bioEl.dataset.bioLayout = 'compact';
+    bioDuration = getCompactBioDuration(bioText);
+  }
+
+  const bioStartDelay = HEADING_REVEAL_DELAY_MS + HEADING_FADE_DURATION_MS;
+
+  window.setTimeout(() => {
+    body.classList.add('is-cover-heading-visible');
+  }, HEADING_REVEAL_DELAY_MS);
+
+  if (!initialCompactBio) {
+    window.setTimeout(() => {
+      playSplitFlap(bioEl, bioText);
+    }, bioStartDelay);
+  } else {
+    window.setTimeout(() => {
+      playCompactBio(bioEl, bioText);
+    }, bioStartDelay);
+  }
+
+  window.setTimeout(() => {
+    body.classList.add('is-cover-social-visible');
+  }, bioStartDelay + bioDuration);
+
+  const socialDuration = Math.max(0, socialItems.length - 1) * SOCIAL_STAGGER_MS + SOCIAL_REVEAL_DURATION_MS;
+  const ctaDelay = Math.max(
+    COVER_REVEAL_DELAY_MS,
+    bioStartDelay + bioDuration + socialDuration
+  );
+
+  window.setTimeout(() => {
+    body.classList.add('is-cover-revealed');
+  }, ctaDelay);
+
+  window.addEventListener('resize', () => {
+    syncBioLayout();
+    queueShaderLoad({ body, shaderFrame });
+  }, { passive: true });
+}
+
+function initializeEnterTransition({
+  body = document.body,
+  enterLink = document.getElementById('enter-world'),
+  transitionLayer = document.getElementById('page-transition'),
+  win = window,
+  setTimeoutFn = window.setTimeout.bind(window),
+  resourcePreloader = preloadCharacterResources,
+} = {}) {
+  if (!body || !enterLink || !transitionLayer || !win) return;
+
+  const prefersReducedMotion = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const transitionDuration = prefersReducedMotion
+    ? ENTER_TRANSITION_REDUCED_DURATION_MS
+    : ENTER_TRANSITION_DURATION_MS;
+
+  enterLink.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (enterLink.dataset.transitioning === 'true') return;
+
+    const targetHref = event.currentTarget.href;
+
+    event.preventDefault();
+    enterLink.dataset.transitioning = 'true';
+
+    try {
+      resourcePreloader?.({ targetHref, win });
+    } catch {
+      // Resource hints are opportunistic; navigation must stay reliable.
+    }
+
+    body.classList.add('is-enter-transitioning');
+    transitionLayer.classList.add('is-active');
+    transitionLayer.setAttribute('aria-hidden', 'false');
+
+    setTimeoutFn(() => {
+      if (!win.location) win.location = {};
+      win.location.href = targetHref;
+    }, transitionDuration);
+  });
+}
+
+function bootstrapSite() {
+  document.body.classList.remove('is-preload');
+  initializeSite();
+  initializeEnterTransition();
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  if (document.body) {
+    bootstrapSite();
+  } else {
+    document.addEventListener('DOMContentLoaded', bootstrapSite, { once: true });
+  }
+}
