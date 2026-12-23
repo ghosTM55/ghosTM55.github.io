@@ -3,54 +3,81 @@
 <head>
 	<title>Thomas Yao // Character Console</title>
 	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-	<meta name="description" content="An RPG-style character console for Thomas Yao, mapping attributes, origin systems, quests, and achievements." />
-	<link rel="icon" type="image/x-icon" href="../assets/favicon.ico" />
-	<link rel="stylesheet" href="../assets/css/fontawesome-all.min.css" />
-	<link rel="stylesheet" href="../assets/css/main.css?v=b22fc17de69c" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="description" content="Explore Thomas Yao’s work, influences and achievements through an interactive RPG character sheet." />
+	<link rel="canonical" href="https://thomasyao.wtf/character/" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="Thomas Yao // Character Console" />
+	<meta property="og:description" content="Explore Thomas Yao’s work, influences and achievements through an interactive RPG character sheet." />
+	<meta property="og:url" content="https://thomasyao.wtf/character/" />
+	<meta property="og:image" content="https://thomasyao.wtf/assets/share/character.jpg?v=3dab4e97b932" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Thomas Yao’s character console and six attributes on a radar chart" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image:alt" content="Thomas Yao’s character console and six attributes on a radar chart" />
+	<meta name="twitter:title" content="Thomas Yao // Character Console" />
+	<meta name="twitter:description" content="Explore Thomas Yao’s work, influences and achievements through an interactive RPG character sheet." />
+	<meta name="twitter:image" content="https://thomasyao.wtf/assets/share/character.jpg?v=3dab4e97b932" />
+	<link rel="icon" type="image/x-icon" href="../assets/favicon.ico?v=aa3d157d667e" />
+	<link rel="modulepreload" href="../assets/js/character/bootstrap.js?v=f4fb25e94871" />
+	<link rel="modulepreload" href="../assets/js/character-site-data.js?v=29ac521bad88" />
+	<link rel="stylesheet" href="../assets/css/fontawesome-all.min.css?v=8f6f9ad86da9" />
+	<link rel="stylesheet" href="../assets/css/theme.css?v=b9790683c000" />
+	<link rel="stylesheet" href="../assets/css/main.css?v=8ed266881308" />
 </head>
-<body class="page-character is-preload">
+<body class="page-character">
 	<div id="wrapper">
 		<main id="character-app">
-			<div id="slide-stage" class="slide-stage" data-active-slide="character-overview">
+			<section id="character-fallback">
+				<h1>Thomas Yao</h1>
+				<p>I founded GitCafe and now work on AI entertainment at NONG Studio and digital characters at RealNPC.</p>
+				<nav aria-label="Projects and contact">
+					<a href="https://nong.studio/">NONG Studio</a>
+					<a href="https://realnpc.ai/">RealNPC</a>
+					<a href="https://github.com/ghostm55/">GitHub</a>
+					<a href="/">Home</a>
+				</nav>
+			</section>
+			<div id="slide-stage" class="slide-stage" data-active-slide="character-overview" hidden>
 				<div class="crt-overlay" aria-hidden="true"></div>
 				<header id="slide-nav" class="slide-nav">
 					<div id="slide-titlebar" class="slide-titlebar">
-						<a id="slide-home" class="slide-home" href="../index.html">
+						<a id="slide-home" class="slide-home" href="/" aria-label="Home">
 							<span class="slide-home__label">$HOME</span>
 						</a>
 						<div id="slide-indicator" class="slide-indicator"></div>
 					</div>
-					<nav id="slide-tabs" class="slide-tabs" aria-label="Slide navigation"></nav>
+					<div id="slide-tabs" class="slide-tabs" role="tablist" aria-label="Character console"></div>
 				</header>
-				<section id="slide-screen" class="slide-screen" aria-live="polite">
-					<article class="slide-panel" data-slide="character-overview">
+				<div id="slide-screen" class="slide-screen">
+					<div class="slide-panel" id="panel-character-overview" data-slide="character-overview" role="tabpanel" aria-labelledby="tab-character-overview">
 						<div id="character-system-readout" class="character-system-readout"></div>
-						<div id="character-radar" class="character-radar"></div>
-						<div id="character-detail" class="character-detail"></div>
-					</article>
-					<article class="slide-panel" data-slide="starting-stats">
+						<div id="character-radar" class="character-radar" role="group" aria-label="Character attributes"></div>
+						<div id="character-detail" class="character-detail" aria-live="polite"></div>
+					</div>
+					<div class="slide-panel" id="panel-starting-stats" data-slide="starting-stats" role="tabpanel" aria-labelledby="tab-starting-stats" inert>
 						<div class="slide-shell slide-shell--origin">
-							<div id="starting-stats-variables" class="origin-variables"></div>
-							<div id="starting-stats-detail" class="origin-detail"></div>
+							<div id="starting-stats-variables" class="origin-variables" role="group" aria-label="Tech tree"></div>
+							<div id="starting-stats-detail" class="origin-detail" role="dialog" aria-modal="true" aria-labelledby="origin-detail-title"></div>
 						</div>
-					</article>
-					<article class="slide-panel" data-slide="quests">
-						<div class="slide-shell slide-shell--build" data-scroll-lock-allow>
+					</div>
+					<div class="slide-panel" id="panel-quests" data-slide="quests" role="tabpanel" aria-labelledby="tab-quests" inert>
+						<div class="slide-shell slide-shell--build">
 							<div id="quest-lanes" class="quest-lanes"></div>
 							<div id="quest-network" class="build-network"></div>
-							<div id="quest-detail" class="build-detail"></div>
+							<div id="quest-detail" class="build-detail" tabindex="-1" aria-live="polite"></div>
 						</div>
-					</article>
-					<article class="slide-panel" data-slide="achievements">
+					</div>
+					<div class="slide-panel" id="panel-achievements" data-slide="achievements" role="tabpanel" aria-labelledby="tab-achievements" inert>
 						<div class="slide-shell slide-shell--signal">
 							<div id="achievement-list" class="trophy-list-panel"></div>
 						</div>
-					</article>
-				</section>
+					</div>
+				</div>
 			</div>
 		</main>
 	</div>
-	<script type="module" src="../assets/js/character-site.js?v=b22fc17de69c"></script>
+	<script type="module" src="../assets/js/character-site.js?v=36d976931d0e"></script>
 </body>
 </html>

@@ -15,10 +15,15 @@
 <script>
 (function () {
   var canvas = document.getElementById('canvas');
-  var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function notify(state) {
+    if (window.parent !== window) window.parent.postMessage(state, '*');
+  }
+
+  var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (motion.matches) return;
 
   var gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false });
-  if (!gl) return;
+  if (!gl) return notify('wave-unavailable');
 
   var WAVE_SPEED = 0.8;
   var SPARKLE_INTENSITY = 1.0;
@@ -73,10 +78,10 @@
     '  w += sin(dot(cellPos, vec2(0.7, 0.5)) * 3.5 - t * 2.8) * 0.35;',
     '  w += sin(cellPos.x * 4.2 + t * 1.9) * 0.25;',
     '  float r1 = length(cellPos - vec2(-0.3, 0.2));',
-    '  w += sin(r1 * 6.0 - t * 3.2) * 0.2 * smoothstep(1.2, 0.0, r1);',
+    '  w += sin(r1 * 6.0 - t * 3.2) * 0.2 * (1.0 - smoothstep(0.0, 1.2, r1));',
     '  w += sin(dot(cellPos, vec2(-0.4, 0.8)) * 2.8 - t * 1.5) * 0.2;',
     '  float r2 = length(cellPos - vec2(0.4, -0.3));',
-    '  w += sin(r2 * 5.0 - t * 2.4) * 0.15 * smoothstep(1.0, 0.0, r2);',
+    '  w += sin(r2 * 5.0 - t * 2.4) * 0.15 * (1.0 - smoothstep(0.0, 1.0, r2));',
     '  return w;',
     '}',
     '',
@@ -108,8 +113,8 @@
     '  float phaseOff = rnd.y * TAU;',
     '  float discRadius = 0.42 * sizeVar;',
     '  float dist = length(localPos);',
-    '  float disc = smoothstep(discRadius, discRadius - 0.06, dist);',
-    '  float bevel = smoothstep(discRadius, discRadius - 0.04, dist) - smoothstep(discRadius - 0.04, discRadius - 0.08, dist);',
+    '  float disc = 1.0 - smoothstep(discRadius - 0.06, discRadius, dist);',
+    '  float bevel = smoothstep(discRadius - 0.08, discRadius - 0.04, dist) - smoothstep(discRadius - 0.04, discRadius, dist);',
     '  vec2 worldPos = cellId / sequinScale;',
     '  float wave = waveField(worldPos, t);',
     '  float shimmer = sin(t * 3.0 + phaseOff) * 0.04;',
@@ -162,17 +167,21 @@
     gl.shaderSource(s, src);
     gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      console.error('Shader compile error:', gl.getShaderInfoLog(s));
+      gl.deleteShader(s);
+      return null;
     }
     return s;
   }
 
+  var vertex = compile(gl.VERTEX_SHADER, vertSrc);
+  var fragment = compile(gl.FRAGMENT_SHADER, fragSrc);
+  if (!vertex || !fragment) return notify('wave-unavailable');
   var prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vertSrc));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fragSrc));
+  gl.attachShader(prog, vertex);
+  gl.attachShader(prog, fragment);
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    console.error('Program link error:', gl.getProgramInfoLog(prog));
+    return notify('wave-unavailable');
   }
   gl.useProgram(prog);
 
@@ -189,91 +198,113 @@
   var uSparkle = gl.getUniformLocation(prog, 'u_sparkle');
   var uMouse = gl.getUniformLocation(prog, 'u_mouse');
 
-  var mouseXVal = -1.0;
-  var mouseYVal = -1.0;
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  gl.uniform1f(uWaveSpeed, WAVE_SPEED);
+  gl.uniform1f(uSparkle, SPARKLE_INTENSITY);
 
-  canvas.addEventListener('mousemove', function (e) {
-    mouseXVal = e.clientX * dpr;
-    mouseYVal = (canvas.clientHeight - e.clientY) * dpr;
-    scheduleRender();
-  });
-  canvas.addEventListener('mouseleave', function () {
-    mouseXVal = -1.0;
-    mouseYVal = -1.0;
-    scheduleRender();
-  });
-  canvas.addEventListener('touchstart', function (e) {
-    e.preventDefault();
-    var touch = e.touches[0];
-    mouseXVal = touch.clientX * dpr;
-    mouseYVal = (canvas.clientHeight - touch.clientY) * dpr;
-    scheduleRender();
-  }, { passive: false });
-  canvas.addEventListener('touchmove', function (e) {
-    e.preventDefault();
-    var touch = e.touches[0];
-    mouseXVal = touch.clientX * dpr;
-    mouseYVal = (canvas.clientHeight - touch.clientY) * dpr;
-    scheduleRender();
-  }, { passive: false });
-  canvas.addEventListener('touchend', function () {
-    mouseXVal = -1.0;
-    mouseYVal = -1.0;
-    scheduleRender();
-  });
+  let mouseX = -1;
+  let mouseY = -1;
+  let activeUntil = 0;
+  let needsResize = true;
+  let frameId = 0;
+  let firstFrame = true;
+  let stopped = false;
+  let lastDraw = 0;
+  let quality = 0;
+  let slowFrames = 0;
+  let stableFrames = 0;
+  const scales = [1, 0.78, 0.56];
 
-  var needsResize = true;
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (event.source !== window.parent || data?.type !== 'wave-pointer') return;
+    if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
+    const inside = data.x >= 0 && data.x <= 1 && data.y >= 0 && data.y <= 1;
+    mouseX = inside ? data.x : -1;
+    mouseY = inside ? data.y : -1;
+    activeUntil = inside ? performance.now() + 600 : 0;
+  });
 
   function resize() {
     needsResize = false;
-    var w = Math.round(canvas.clientWidth * dpr);
-    var h = Math.round(canvas.clientHeight * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      gl.viewport(0, 0, w, h);
-      gl.uniform2f(uRes, w, h);
-    }
+    const width = Math.max(canvas.clientWidth, 1);
+    const height = Math.max(canvas.clientHeight, 1);
+    // Bound full-screen fragment work, including on high-density external displays.
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(1600000 / (width * height)));
+    const scale = ratio * scales[quality];
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(uRes, canvas.width, canvas.height);
   }
 
-  var frameId = 0;
+  function adapt(elapsed, budget) {
+    if (elapsed > budget * 1.45) {
+      slowFrames++;
+      stableFrames = 0;
+    } else {
+      slowFrames = Math.max(0, slowFrames - 1);
+      stableFrames++;
+    }
+    if (slowFrames >= 6 && quality < scales.length - 1) {
+      quality++;
+    } else if (stableFrames >= 180 && quality > 0) {
+      quality--;
+    } else {
+      return;
+    }
+    needsResize = true;
+    slowFrames = stableFrames = 0;
+  }
+
+  function stop() {
+    stopped = true;
+    cancelAnimationFrame(frameId);
+    notify('wave-unavailable');
+  }
 
   function scheduleRender() {
-    if (frameId || document.hidden) return;
-    frameId = requestAnimationFrame(render);
+    if (!stopped && !document.hidden && !frameId) frameId = requestAnimationFrame(render);
   }
 
   function render(now) {
     frameId = 0;
+    const fps = quality === 2 ? 24 : now < activeUntil && quality === 0 ? 60 : 30;
+    const budget = 1000 / fps;
+    const elapsed = now - lastDraw;
+    if (!needsResize && elapsed < budget - 1) {
+      scheduleRender();
+      return;
+    }
 
+    if (!needsResize && lastDraw) adapt(elapsed, budget);
     if (needsResize) resize();
-
-    gl.uniform1f(uTime, prefersReduced ? 0.0 : now * 0.001);
-    gl.uniform1f(uWaveSpeed, WAVE_SPEED);
-    gl.uniform1f(uSparkle, SPARKLE_INTENSITY);
-    gl.uniform2f(uMouse, mouseXVal, mouseYVal);
+    gl.uniform1f(uTime, now * 0.001);
+    gl.uniform2f(uMouse, mouseX * canvas.width, mouseY * canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-    if (!prefersReduced) scheduleRender();
+    if (firstFrame) {
+      if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return stop();
+      firstFrame = false;
+      notify('wave-ready');
+    }
+    lastDraw = now;
+    scheduleRender();
   }
 
-  window.addEventListener('resize', function () {
-    needsResize = true;
-    scheduleRender();
+  canvas.addEventListener('webglcontextlost', stop);
+  motion.addEventListener?.('change', () => {
+    if (motion.matches) stop();
   });
-
-  resize();
-  scheduleRender();
-
-  document.addEventListener('visibilitychange', function () {
+  window.addEventListener('resize', () => { needsResize = true; });
+  document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelAnimationFrame(frameId);
       frameId = 0;
+      lastDraw = 0;
     } else {
       scheduleRender();
     }
   });
+  scheduleRender();
 })();
 </script>
 </body>
